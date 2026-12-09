@@ -1,0 +1,18 @@
+{
+  "name": "incux-ai-careerforge",
+  "version": "1.0.0",
+  "private": true,
+  "description": "IncuX AI CareerForge — AI-Powered Job Readiness and Career Development Platform",
+  "scripts": {
+    "dev": "concurrently -n API,WEB -c indigo,violet \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
+    "dev:server": "npm --prefix server run dev",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix server run build && npm --prefix client run build",
+    "seed": "npm --prefix server run seed",
+    "test": "npm --prefix server test && npm --prefix client test",
+    "test:e2e": "npm --prefix client run test:e2e"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

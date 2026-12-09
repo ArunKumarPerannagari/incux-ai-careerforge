@@ -1,0 +1,15 @@
+node_modules/
+dist/
+build/
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.log
+*.tsbuildinfo
+.DS_Store
+playwright-report/
+test-results/
+coverage/
+.mongodb-binaries/
