@@ -43,9 +43,12 @@ export const isProduction = env.NODE_ENV === 'production';
 
 if (
   isProduction &&
-  (env.JWT_SECRET.startsWith('dev-only') || env.COOKIE_SECRET.startsWith('dev-only'))
+  (env.JWT_SECRET.startsWith('dev-only') ||
+    env.COOKIE_SECRET.startsWith('dev-only') ||
+    env.SEED_ADMIN_PASSWORD === 'AdminForge!2026' ||
+    env.SEED_ADMIN_PASSWORD === 'REPLACE_WITH_STRONG_ADMIN_PASSWORD')
 ) {
-  console.error('Fatal security error: default dev secrets must not be used in production.');
+  console.error('Fatal security error: default dev/demo secrets must not be used in production.');
   process.exit(1);
 }
 
