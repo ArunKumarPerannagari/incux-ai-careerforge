@@ -13,7 +13,7 @@ export function getDatabaseMode(): 'atlas' | 'memory' {
 export async function connectDatabase(): Promise<void> {
   if (mongoose.connection.readyState === 1) return;
 
-  if (env.MONGODB_URI && env.MONGODB_URI.trim().length > 0) {
+  if (env.NODE_ENV !== 'test' && env.MONGODB_URI && env.MONGODB_URI.trim().length > 0) {
     if (env.MONGODB_URI.startsWith('mongodb+srv://')) {
       try {
         dns.setServers(['8.8.8.8', '1.1.1.1']);

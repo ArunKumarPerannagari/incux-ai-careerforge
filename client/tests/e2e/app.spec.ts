@@ -124,8 +124,27 @@ test.describe('IncuX AI CareerForge Full-Stack Browser QA', () => {
     await expect(page).toHaveURL(/\/profile/);
     await expect(page.getByText(/Student Profile & AI Consent/i)).toBeVisible();
 
-    // 9. Sign Out -> Admin Portal
-    await page.getByRole('button', { name: /Sign Out/i }).click();
+    // 9. Verify Sidebar Sign Out on short viewport (1280x600) + Header Profile Dropdown + Protected Route Guard
+    await page.setViewportSize({ width: 1280, height: 600 });
+    const sidebarSignOut = page.locator('aside').getByRole('button', { name: /Sign Out/i }).first();
+    await expect(sidebarSignOut).toBeVisible();
+    const signOutBox = await sidebarSignOut.boundingBox();
+    expect(signOutBox).not.toBeNull();
+    expect(signOutBox!.y + signOutBox!.height).toBeLessThanOrEqual(600);
+
+    // Verify top-right header Account menu dropdown
+    await page.getByRole('button', { name: /Account menu/i }).click();
+    await expect(page.getByRole('button', { name: /^Profile$/i })).toBeVisible();
+    await page.getByRole('button', { name: /Account menu/i }).click();
+
+    // Sign out via sidebar and verify protected route redirects to /login
+    await sidebarSignOut.click();
+    await expect(page).toHaveURL(/\/login/);
+    await page.goto('/dashboard');
+    await expect(page).toHaveURL(/\/login/);
+
+    // Admin Portal & Admin Logout
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.goto('/admin/login');
     await page.getByRole('button', { name: /Fill Demo Admin/i }).click();
     await page.getByRole('button', { name: /Access Admin Console/i }).click();
@@ -153,6 +172,13 @@ test.describe('IncuX AI CareerForge Full-Stack Browser QA', () => {
     await page.getByRole('link', { name: /Reports & Audit/i }).click();
     await expect(page).toHaveURL(/\/admin\/reports/);
     await expect(page.getByText(/Institutional Reports & Audit Logs/i)).toBeVisible();
+
+    // Admin logout via header Account menu & protected route guard
+    await page.getByRole('button', { name: /Account menu/i }).click();
+    await page.getByRole('button', { name: /Sign Out/i }).last().click();
+    await expect(page).toHaveURL(/\/admin\/login/);
+    await page.goto('/admin');
+    await expect(page).toHaveURL(/\/admin\/login/);
 
     expect(serverErrors).toEqual([]);
     expect(consoleErrors).toEqual([]);

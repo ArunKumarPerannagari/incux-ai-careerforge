@@ -4,7 +4,9 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
+}
 
 const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -47,5 +49,6 @@ if (
   process.exit(1);
 }
 
-export const hasGeminiKey = Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim().length > 10);
+export const hasGeminiKey =
+  env.NODE_ENV !== 'test' && Boolean(env.GEMINI_API_KEY && env.GEMINI_API_KEY.trim().length > 10);
 export const hasJudge0Config = Boolean(env.JUDGE0_API_URL && env.JUDGE0_API_URL.trim().length > 8);
