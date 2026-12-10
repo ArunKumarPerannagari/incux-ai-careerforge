@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import dns from 'dns';
 import { MongoMemoryServer } from 'mongodb-memory-server';
 import { env } from './env.js';
 
@@ -13,6 +14,13 @@ export async function connectDatabase(): Promise<void> {
   if (mongoose.connection.readyState === 1) return;
 
   if (env.MONGODB_URI && env.MONGODB_URI.trim().length > 0) {
+    if (env.MONGODB_URI.startsWith('mongodb+srv://')) {
+      try {
+        dns.setServers(['8.8.8.8', '1.1.1.1']);
+      } catch {
+        // Ignore if DNS override is unsupported in the host environment
+      }
+    }
     await mongoose.connect(env.MONGODB_URI, {
       serverSelectionTimeoutMS: 8000,
     });

@@ -1,8 +1,8 @@
 # IncuX AI CareerForge — Final Verification & Test Report
 
-**Audit Date:** 2026-12-09  
+**Audit Date:** 2026-12-10  
 **Platform Version:** 1.0.0  
-**Environment Mode During Testing:** Local Development / Test (`mongodb-memory-server`, `aiMode: local_practice`, `codeExecutionMode: simulated_practice`)
+**Environment Mode During Testing:** Live MongoDB Atlas (`databaseMode: "atlas"`), Live Gemini AI (`aiMode: "gemini"`), Simulated Coding Runner (`codeExecutionMode: "simulated_practice"`)
 
 ---
 
@@ -52,8 +52,28 @@
 
 ---
 
-## 3. Remaining Limitations & Operational Notes
-1. **External Gemini AI (`GEMINI_API_KEY`):** Not configured in this offline local environment. All Gemini-backed endpoints were verified through their schema-validated **Local Practice Mode** fallback paths; live Google Gemini API responses should be smoke-tested once a valid `GEMINI_API_KEY` is provisioned in `.env`.
-2. **External Judge0 Sandbox (`JUDGE0_API_URL`):** Not configured in this local environment. The Coding Arena ran in **Simulated Practice Runner** mode (static structural checks with zero backend code execution); genuine multi-language container compilation/execution requires connecting an isolated Judge0 instance via `JUDGE0_API_URL`.
-3. **MongoDB Persistence:** Local runs used `mongodb-memory-server` because `MONGODB_URI` was unset; production deployments require setting `MONGODB_URI`, rotating `JWT_SECRET` and `COOKIE_SECRET` (default dev secrets are blocked when `NODE_ENV=production`), and enabling HTTPS for `Secure` cookies.
-4. **Client Bundle Size:** Vite flags the main client bundle (`index-*.js`, ~4.46 MB uncompressed / ~1.15 MB gzipped) due to bundling `monaco-editor` languages and `recharts`. Functional performance is unaffected, though route-level `React.lazy()` code-splitting for `CodingArenaPage` can reduce initial landing bundle size in a future optimization pass.
+## 3. Live Gemini AI Integration Verification
+With `GEMINI_API_KEY` configured in the root `.env` file (`GET /api/health` -> `aiMode: "gemini"`), all 5 Gemini-powered endpoints were verified against `generativelanguage.googleapis.com` using synthetic student data:
+
+| Feature | Endpoint | Live Result | Fallback Verified |
+| --- | --- | --- | --- |
+| **AI Assessment Generator** | `POST /api/assessments/generate` | `source: "gemini"` (3 questions) | Yes (`local_practice` on network error) |
+| **AI Mock Interview & Evaluation** | `POST /api/interviews/start` & `/:id/answer` | `mode: "gemini"`, `technicalAccuracy: 90` | Yes (`local_practice` on timeout) |
+| **AI Resume Summary** | `POST /api/resumes/summary` | `mode: "gemini"` (250–309 chars) | Yes (`local_practice` on network error) |
+| **AI Career Roadmap** | `POST /api/roadmap/generate` | `generationMode: "gemini"` (4 milestones) | Yes (`local_practice` on 15s timeout) |
+| **AI Career Mentor** | `POST /api/mentor/chat` | `mode: "gemini"` (461–479 chars) | Yes (`local_practice` on network error) |
+
+---
+
+## 4. Live MongoDB Atlas Persistence Verification
+With `MONGODB_URI` configured in the root `.env` file (`careerforge` database):
+1. **Health Check (`GET /api/health`):** Reported `{"ok": true, "databaseMode": "atlas", "aiMode": "gemini", "codeExecutionMode": "simulated_practice"}`.
+2. **Initial Seed:** `seedDatabaseIfEmpty()` populated the empty `careerforge` database cleanly on first boot and skipped re-seeding on subsequent restarts.
+3. **Restart Persistence:** Registered a synthetic student, generated and submitted an assessment (`scorePercent: 100`), restarted the Express server, logged back in with the same synthetic student, and verified `PERSISTED_ATTEMPTS=1` and `READINESS_OVERALL=100` from MongoDB Atlas.
+
+---
+
+## 5. Remaining Limitations & Operational Notes
+1. **External Judge0 Sandbox (`JUDGE0_API_URL`):** Not configured yet. The Coding Arena ran in **Simulated Practice Runner** mode (static structural checks with zero backend code execution); genuine multi-language container compilation/execution requires connecting an isolated Judge0 instance via `JUDGE0_API_URL`. Live Judge0 error/timeout/429 handling is covered by mocked unit tests in [services.test.ts](file:///C:/Users/abhip/.gemini/antigravity/scratch/incux-ai-careerforge/server/tests/services.test.ts).
+2. **Production Deployment:** Before deploying to Vercel + Render/Railway, restrict MongoDB Atlas Network Access from `0.0.0.0/0` to your production backend egress IPs (or VPC peering), rotate `JWT_SECRET` and `COOKIE_SECRET` (default dev secrets are blocked when `NODE_ENV=production`), and enable HTTPS for `Secure` cookies.
+3. **Client Bundle Size:** Vite flags the main client bundle (`index-*.js`, ~4.46 MB uncompressed / ~1.15 MB gzipped) due to bundling `monaco-editor` languages and `recharts`. Functional performance is unaffected, though route-level `React.lazy()` code-splitting for `CodingArenaPage` can reduce initial landing bundle size in a future optimization pass.

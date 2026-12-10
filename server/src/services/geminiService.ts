@@ -66,14 +66,27 @@ async function callGeminiJson<T>(
       generationConfig: { responseMimeType: 'application/json', temperature: 0.4 },
     });
 
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    const timeoutPromise = new Promise<never>((_, reject) => {
-      timer = setTimeout(() => reject(new Error('Gemini API request timed out')), 15000);
-    });
+    const runOnce = async () => {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timeoutPromise = new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error('Gemini API request timed out')), 15000);
+      });
+      return Promise.race([model.generateContent(prompt), timeoutPromise]).finally(() => {
+        if (timer) clearTimeout(timer);
+      });
+    };
 
-    const response = await Promise.race([model.generateContent(prompt), timeoutPromise]).finally(() => {
-      if (timer) clearTimeout(timer);
-    });
+    let response;
+    try {
+      response = await runOnce();
+    } catch (firstErr) {
+      const msg = (firstErr as Error).message || '';
+      if (msg.includes('fetch failed') || msg.includes('timed out')) {
+        response = await runOnce();
+      } else {
+        throw firstErr;
+      }
+    }
     const rawText = response.response.text();
     const cleaned = rawText.replace(/^```json\s*/i, '').replace(/```$/i, '').trim();
     const parsedJson = JSON.parse(cleaned);
